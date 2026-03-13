@@ -133,15 +133,54 @@ async function searchGoogleMaps(page: Page, searchQuery: string): Promise<Busine
   return results;
 }
 
+function extractEmailsFromHtml(html: string): string[] {
+  const emailRegex = /[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}/g;
+  const matches = html.match(emailRegex) || [];
+  const filtered = matches.filter((e) => {
+    const lower = e.toLowerCase();
+    return (
+      !lower.endsWith(".png") &&
+      !lower.endsWith(".jpg") &&
+      !lower.endsWith(".gif") &&
+      !lower.endsWith(".svg") &&
+      !lower.includes("@2x") &&
+      !lower.startsWith("sentry") &&
+      !lower.startsWith("schema") &&
+      !lower.includes("example.com") &&
+      !lower.includes("yourdomain") &&
+      !lower.includes("domain.com")
+    );
+  });
+  return [...new Set(filtered)];
+}
+
+async function extractEmailFromPage(page: Page): Promise<string | null> {
+  const mailtoEmails = await page.evaluate(() => {
+    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href^="mailto:"]'));
+    return links.map((a) => a.href.replace(/^mailto:/i, "").split("?")[0].trim()).filter(Boolean);
+  });
+  if (mailtoEmails.length > 0) return mailtoEmails[0];
+
+  const bodyText = await page.evaluate(() => document.body?.innerText || "");
+  const fromText = extractEmailsFromHtml(bodyText);
+  if (fromText.length > 0) return fromText[0];
+
+  const pageHtml = await page.evaluate(() => document.documentElement?.innerHTML || "");
+  const fromHtml = extractEmailsFromHtml(pageHtml);
+  return fromHtml.length > 0 ? fromHtml[0] : null;
+}
+
 async function submitContactForm(
   page: Page,
   website: string,
   outreachMessage: string,
   businessName: string
-): Promise<{ submitted: boolean; reason?: string }> {
+): Promise<{ submitted: boolean; email: string | null; reason?: string }> {
   try {
     await page.goto(website, { waitUntil: "domcontentloaded", timeout: 20000 });
     await new Promise((r) => setTimeout(r, 2000));
+
+    const emailOnHomePage = await extractEmailFromPage(page);
 
     const contactUrl = await page.evaluate(() => {
       const links = Array.from(document.querySelectorAll("a[href]"));
@@ -159,10 +198,16 @@ async function submitContactForm(
       return contactLink ? (contactLink as HTMLAnchorElement).href : null;
     });
 
+    let emailOnContactPage: string | null = null;
     if (contactUrl && contactUrl !== website && !contactUrl.startsWith("mailto:")) {
       await page.goto(contactUrl, { waitUntil: "domcontentloaded", timeout: 15000 });
       await new Promise((r) => setTimeout(r, 2000));
+      emailOnContactPage = await extractEmailFromPage(page);
+    } else if (contactUrl?.startsWith("mailto:")) {
+      emailOnContactPage = contactUrl.replace(/^mailto:/i, "").split("?")[0].trim() || null;
     }
+
+    const extractedEmail = emailOnContactPage || emailOnHomePage;
 
     const formFilled = await page.evaluate(
       (msg: string, biz: string) => {
@@ -221,7 +266,7 @@ async function submitContactForm(
     );
 
     if (!formFilled) {
-      return { submitted: false, reason: "No contact form detected on page" };
+      return { submitted: false, email: extractedEmail, reason: "No contact form detected on page" };
     }
 
     const submitted = await page.evaluate(() => {
@@ -252,16 +297,16 @@ async function submitContactForm(
 
     if (submitted) {
       await new Promise((r) => setTimeout(r, 2000));
-      return { submitted: true };
+      return { submitted: true, email: extractedEmail };
     }
 
-    return { submitted: false, reason: "Could not find an active submit button" };
+    return { submitted: false, email: extractedEmail, reason: "Could not find an active submit button" };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     if (msg.includes("ERR_NAME_NOT_RESOLVED") || msg.includes("ERR_CONNECTION_REFUSED")) {
-      return { submitted: false, reason: "Website unreachable" };
+      return { submitted: false, email: null, reason: "Website unreachable" };
     }
-    return { submitted: false, reason: msg.slice(0, 120) };
+    return { submitted: false, email: null, reason: msg.slice(0, 120) };
   }
 }
 
@@ -314,11 +359,12 @@ async function runAgentJob(jobId: string, prompt: string): Promise<void> {
 
         const personalizedMessage = generateOutreachMessage(biz.businessName, product, businessType);
         const result = await submitContactForm(page, biz.website, personalizedMessage, biz.businessName);
+        extractedEmail = result.email;
 
         if (result.submitted) {
           status = "contacted";
           savedMessage = personalizedMessage;
-          job.message = `[${i + 1}/${businesses.length}] ✓ Contacted ${biz.businessName}`;
+          job.message = `[${i + 1}/${businesses.length}] ✓ Contacted ${biz.businessName}${extractedEmail ? ` (${extractedEmail})` : ""}`;
         } else {
           status = "failed";
           job.message = `[${i + 1}/${businesses.length}] ✗ ${biz.businessName}: ${result.reason || "No form found"}`;
@@ -336,6 +382,7 @@ async function runAgentJob(jobId: string, prompt: string): Promise<void> {
           businessName: biz.businessName,
           website: biz.website,
           phone: biz.phone,
+          email: extractedEmail,
           status,
           message: savedMessage,
           prompt,
