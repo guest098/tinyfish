@@ -1,0 +1,135 @@
+🚀 Project: AI Lead Generation Agent
+Problem
+
+Sales teams spend hours manually searching for leads, visiting websites, and submitting contact forms.
+
+Your AI agent will automate the entire process.
+
+⚙️ What Your Agent Does
+
+User Input
+
+Find restaurants in Mumbai and contact them about our POS software
+
+Agent Workflow
+
+1️⃣ Open Google Maps
+2️⃣ Search for restaurants in Mumbai
+3️⃣ Extract business details
+
+name
+
+website
+
+phone
+
+email
+
+4️⃣ Visit each restaurant website
+5️⃣ Find Contact Us page
+6️⃣ Automatically fill contact form
+
+Example message:
+
+Hi, we provide POS software that helps restaurants manage orders and payments efficiently. 
+Would love to give a demo.
+
+7️⃣ Submit form and move to next lead.
+
+🧠 Why This Is Strong
+
+Judges want:
+
+✔ real web navigation
+✔ multi-step automation
+✔ real business use case
+
+Your agent will:
+
+search websites
+
+click links
+
+navigate pages
+
+fill forms
+
+submit data
+
+This is exactly what TinyFish Web Agents are meant for.
+
+🏗 Example Architecture
+
+Frontend
+
+React / simple HTML dashboard
+
+Backend
+
+Node.js + Express
+
+Agent Layer
+
+TinyFish Web Agent API
+
+Flow
+
+User Prompt
+      ↓
+Backend API
+      ↓
+TinyFish Web Agent
+      ↓
+Google Maps Search
+      ↓
+Visit Websites
+      ↓
+Fill Contact Forms
+      ↓
+Save Leads
+🎥 Demo Video Plan (2–3 min)
+
+1️⃣ Show user entering prompt
+
+Find gyms in Mumbai and contact them
+
+2️⃣ Agent opens Google Maps
+
+3️⃣ Agent extracts 10 gyms
+
+4️⃣ Agent visits websites
+
+5️⃣ Agent fills contact form automatically
+
+6️⃣ Show submitted messages
+
+Judges will immediately understand the value.
+
+🔥 Extra Feature (to impress judges)
+
+Add:
+
+CSV export of leads
+
+dashboard showing contacted businesses
+
+AI generated personalized messages
+
+Example output
+
+Lead Name | Website | Status
+--------------------------------
+ABC Gym | abc.com | Contacted
+FitZone | fitzone.in | Contacted
+PowerGym | powergym.com | Contacted
+🏆 Why This Could Win
+
+Because it is:
+
+a real SaaS product
+
+solves a real business pain
+
+demonstrates true web automation
+
+This is exactly the type of project accelerators fund.
