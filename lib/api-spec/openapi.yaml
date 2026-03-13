@@ -1,15 +1,18 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: AI Lead Generation Agent API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: leads
+    description: Lead management
+  - name: agent
+    description: Agent operations
 paths:
   /healthz:
     get:
@@ -24,6 +27,89 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /leads:
+    get:
+      operationId: getLeads
+      tags: [leads]
+      summary: Get all leads
+      description: Returns all stored leads
+      responses:
+        "200":
+          description: List of leads
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Lead"
+
+  /leads/export:
+    get:
+      operationId: exportLeads
+      tags: [leads]
+      summary: Export leads as CSV
+      description: Downloads all leads as a CSV file
+      responses:
+        "200":
+          description: CSV file
+          content:
+            text/csv:
+              schema:
+                type: string
+
+  /start-agent:
+    post:
+      operationId: startAgent
+      tags: [agent]
+      summary: Start lead generation agent
+      description: Triggers the AI agent to find and contact businesses
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartAgentRequest"
+      responses:
+        "200":
+          description: Agent started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StartAgentResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /agent-status/{jobId}:
+    get:
+      operationId: getAgentStatus
+      tags: [agent]
+      summary: Get agent job status
+      description: Returns the current status of an agent job
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Job status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentStatus"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +120,93 @@ components:
       required:
         - status
 
+    Lead:
+      type: object
+      properties:
+        id:
+          type: integer
+        businessName:
+          type: string
+        website:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [contacted, failed, pending]
+        message:
+          type: string
+          nullable: true
+        prompt:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - businessName
+        - status
+        - prompt
+        - createdAt
+
+    StartAgentRequest:
+      type: object
+      properties:
+        prompt:
+          type: string
+          description: "Natural language prompt e.g. 'Find restaurants in Mumbai and contact them about our POS software'"
+      required:
+        - prompt
+
+    StartAgentResponse:
+      type: object
+      properties:
+        jobId:
+          type: string
+        message:
+          type: string
+        status:
+          type: string
+      required:
+        - jobId
+        - message
+        - status
+
+    AgentStatus:
+      type: object
+      properties:
+        jobId:
+          type: string
+        status:
+          type: string
+          enum: [running, completed, failed]
+        progress:
+          type: integer
+        total:
+          type: integer
+        message:
+          type: string
+        leads:
+          type: array
+          items:
+            $ref: "#/components/schemas/Lead"
+      required:
+        - jobId
+        - status
+        - message
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required:
+        - error
+        - message

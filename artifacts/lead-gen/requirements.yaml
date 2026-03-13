@@ -1,0 +1,15 @@
+packages:
+  "framer-motion": "For page transitions, smooth staggered reveals, and interactive animations"
+  "date-fns": "For formatting lead creation dates into human-readable strings"
+  "clsx": "Utility for constructing className strings conditionally"
+  "tailwind-merge": "Utility to merge tailwind classes safely"
+
+images:
+  - path: "artifacts/lead-gen/public/images/bg-glow.png"
+    description: "Abstract dark professional tech background with deep blue and purple glowing mesh gradients, very subtle, dark mode suitable for a modern SaaS dashboard"
+    aspect_ratio: "16:9"
+
+notes:
+  - "The frontend relies heavily on generated Orval hooks from @workspace/api-client-react."
+  - "The application uses TanStack Query for polling the /api/agent-status/:jobId endpoint while the agent runs."
+  - "The CSS assumes a forced dark mode approach using :root variables optimized for a premium SaaS look."
