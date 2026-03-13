@@ -251,7 +251,7 @@ function generateMockLeads(
 
   return names.slice(0, count).map((name, i) => ({
     businessName: name,
-    website: i % 3 !== 2 ? `https://www.${name.toLowerCase().replace(/[^a-z0-9]/g, "")}.com` : undefined,
+    website: undefined,
     phone: `+91 ${Math.floor(9000000000 + Math.random() * 999999999)}`,
     status: i % 4 === 3 ? "failed" : "contacted",
     message: i % 4 !== 3 ? outreachMessage : undefined,
